@@ -29,5 +29,5 @@ Never commit it.
 ## Status
 
 This is a learning project. It started from an AI-generated skeleton.
-Tested from Claude Code: listing GitHub issues (`github_list_issues`).
-Not tested yet: Slack delivery and the Docker image.
+Tested from Claude Code: listing GitHub issues (`github_list_issues`) and Slack delivery (`slack_post_message`).
+Not tested yet: the Docker image.

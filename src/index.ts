@@ -67,6 +67,13 @@ function createServer() {
       if (!url) {
         return { content: [{ type: "text" as const, text: "SLACK_WEBHOOK_URL is not set." }], isError: true };
       }
+      // Never include the value in the message: the webhook URL is a secret.
+      if (!url.startsWith("https://hooks.slack.com/")) {
+        return {
+          content: [{ type: "text" as const, text: "SLACK_WEBHOOK_URL is not valid. It must start with https://hooks.slack.com/" }],
+          isError: true,
+        };
+      }
       try {
         const res = await fetch(url, {
           method: "POST",
