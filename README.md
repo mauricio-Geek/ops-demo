@@ -1,6 +1,6 @@
 # ops-demo
 
-A small MCP server in TypeScript (stdio). It gives an AI agent four tools:
+A small MCP server in TypeScript (stdio). It gives an AI agent five tools:
 
 | Tool | What it does |
 |---|---|
@@ -8,6 +8,7 @@ A small MCP server in TypeScript (stdio). It gives an AI agent four tools:
 | `slack_post_message` | Posts a short message to Slack (incoming webhook) |
 | `sheet_read_rows` | Reads rows of a Google Sheet shared by link (CSV export) |
 | `sheet_count_by` | Counts the rows of the same sheet for each value of one column |
+| `sheet_audit` | Finds repeated, possibly untranslated and copied product names in the same sheet |
 
 ## Run it
 
@@ -36,6 +37,17 @@ The sheet must be shared as "Anyone with the link: Viewer", so do not use privat
 - `column`: the exact column name, for example `Status`. Upper and lower case matter.
   The code counts all rows of the sheet. It returns the 50 most frequent values and says how many values are not shown.
 
+`sheet_audit` has two required parameters:
+
+- `spanish_column`: the exact name of the column with the Spanish name.
+- `english_column`: the exact name of the column with the English name.
+
+It checks all rows and never changes the sheet. For each problem it returns the total and up to 10 examples with their row numbers:
+
+- Repeated Spanish names. Upper/lower case and extra spaces are ignored.
+- Possibly untranslated names: the English name is empty or the same as the Spanish name. Brand names can be correct.
+- Spanish names that contain `(copia)`.
+
 ## Security
 
 - Secrets come from environment variables only.
@@ -45,6 +57,5 @@ The sheet must be shared as "Anyone with the link: Viewer", so do not use privat
 ## Status
 
 This is a learning project. It started from an AI-generated skeleton.
-Tested from Claude Code: listing GitHub issues (`github_list_issues`), Slack delivery (`slack_post_message`) and reading a Google Sheet (`sheet_read_rows`).
-Tested with a local script, not yet from Claude Code: counting rows by column (`sheet_count_by`).
+Tested from Claude Code: listing GitHub issues (`github_list_issues`), Slack delivery (`slack_post_message`), reading a Google Sheet (`sheet_read_rows`), counting rows by column (`sheet_count_by`) and auditing the sheet (`sheet_audit`).
 Not tested yet: the Docker image.
