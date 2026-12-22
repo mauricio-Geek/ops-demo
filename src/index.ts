@@ -2,6 +2,37 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
+// Splits CSV text into rows. Commas, line breaks and "" inside quotes are data.
+function parseCsv(csv: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  const endRow = () => {
+    row.push(field);
+    rows.push(row);
+    row = [];
+    field = "";
+  };
+  for (let i = 0; i < csv.length; i++) {
+    const c = csv[i];
+    if (quoted) {
+      if (c !== '"') field += c;
+      else if (csv[i + 1] === '"') {
+        field += '"'; // "" means one quote character
+        i++;
+      } else quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") {
+      row.push(field);
+      field = "";
+    } else if (c === "\n") endRow();
+    else if (c !== "\r") field += c;
+  }
+  if (field || row.length) endRow(); // last line without a line break
+  return rows.filter((r) => r.some((value) => value !== "")); // skip empty rows
+}
+
 function createServer() {
   const server = new McpServer({ name: "ops-demo", version: "1.0.0" });
 
@@ -88,6 +119,53 @@ function createServer() {
       } catch (error) {
         console.error(error);
         return { content: [{ type: "text" as const, text: "Could not reach Slack." }], isError: true };
+      }
+    },
+  );
+
+  server.registerTool(
+    "sheet_read_rows",
+    {
+      description:
+        "Read the first rows of the configured Google Sheet. Returns JSON objects that use the first row as column names.",
+      inputSchema: z.object({
+        limit: z.number().int().min(1).max(20).default(5).describe("Max rows"),
+      }),
+    },
+    async ({ limit }) => {
+      const fail = (text: string) => ({
+        content: [{ type: "text" as const, text }],
+        isError: true,
+      });
+      const id = process.env.SHEET_ID;
+      if (!id) return fail("SHEET_ID is not set.");
+      if (!/^[\w-]+$/.test(id)) {
+        return fail("SHEET_ID is not valid. Use only the ID from the sheet URL, not the full URL.");
+      }
+      try {
+        const res = await fetch(
+          `https://docs.google.com/spreadsheets/d/${id}/export?format=csv`,
+          { signal: AbortSignal.timeout(10_000) },
+        );
+        // For a private sheet, Google can send a sign-in page (HTML) with status 200.
+        const isCsv = res.headers.get("content-type")?.includes("text/csv") ?? false;
+        if ([401, 403, 404].includes(res.status) || (res.ok && !isCsv)) {
+          return fail('Cannot read the sheet. Check SHEET_ID and share the sheet as "Anyone with the link: Viewer".');
+        }
+        if (!res.ok) return fail(`Google Sheets returned HTTP ${res.status}. Try again later.`);
+
+        const [header = [], ...data] = parseCsv(await res.text());
+        // Empty or repeated names would lose data in an object, so use column_N.
+        const columns = header.map((name, i) =>
+          name && header.indexOf(name) === i ? name : `column_${i + 1}`,
+        );
+        const rows = data
+          .slice(0, limit)
+          .map((r) => Object.fromEntries(columns.map((name, i) => [name, r[i] ?? ""])));
+        return { content: [{ type: "text" as const, text: JSON.stringify(rows) }] };
+      } catch (error) {
+        console.error(error);
+        return fail("Could not reach Google Sheets (network error or timeout). Try again.");
       }
     },
   );

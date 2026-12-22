@@ -5,7 +5,8 @@
       "args": ["build/index.js"],
       "env": {
         "SLACK_WEBHOOK_URL": "${SLACK_WEBHOOK_URL:-}",
-        "GITHUB_TOKEN": "${GITHUB_TOKEN:-}"
+        "GITHUB_TOKEN": "${GITHUB_TOKEN:-}",
+        "SHEET_ID": "${SHEET_ID:-}"
       }
     }
   }
