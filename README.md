@@ -39,6 +39,5 @@ The sheet must be shared as "Anyone with the link: Viewer", so do not use privat
 ## Status
 
 This is a learning project. It started from an AI-generated skeleton.
-Tested from Claude Code: listing GitHub issues (`github_list_issues`) and Slack delivery (`slack_post_message`).
-Tested with a local script, not yet from Claude Code: reading a Google Sheet (`sheet_read_rows`).
+Tested from Claude Code: listing GitHub issues (`github_list_issues`), Slack delivery (`slack_post_message`) and reading a Google Sheet (`sheet_read_rows`).
 Not tested yet: the Docker image.
