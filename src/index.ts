@@ -127,12 +127,13 @@ function createServer() {
     "sheet_read_rows",
     {
       description:
-        "Read the first rows of the configured Google Sheet. Returns JSON objects that use the first row as column names.",
+        "Read rows of the configured Google Sheet. Returns JSON objects that use the first row as column names. Use offset to read the next rows.",
       inputSchema: z.object({
         limit: z.number().int().min(1).max(20).default(5).describe("Max rows"),
+        offset: z.number().int().min(0).default(0).describe("Data rows to skip, not counting the column names"),
       }),
     },
-    async ({ limit }) => {
+    async ({ limit, offset }) => {
       const fail = (text: string) => ({
         content: [{ type: "text" as const, text }],
         isError: true,
@@ -160,7 +161,7 @@ function createServer() {
           name && header.indexOf(name) === i ? name : `column_${i + 1}`,
         );
         const rows = data
-          .slice(0, limit)
+          .slice(offset, offset + limit)
           .map((r) => Object.fromEntries(columns.map((name, i) => [name, r[i] ?? ""])));
         return { content: [{ type: "text" as const, text: JSON.stringify(rows) }] };
       } catch (error) {

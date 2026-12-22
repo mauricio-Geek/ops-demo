@@ -6,7 +6,7 @@ A small MCP server in TypeScript (stdio). It gives an AI agent three tools:
 |---|---|
 | `github_list_issues` | Lists open issues of a public GitHub repository (REST API) |
 | `slack_post_message` | Posts a short message to Slack (incoming webhook) |
-| `sheet_read_rows` | Reads the first rows of a Google Sheet shared by link (CSV export) |
+| `sheet_read_rows` | Reads rows of a Google Sheet shared by link (CSV export) |
 
 ## Run it
 
@@ -23,6 +23,12 @@ Never commit it.
 
 For Google Sheets, set `SHEET_ID` to the ID from the sheet URL (not the full URL).
 The sheet must be shared as "Anyone with the link: Viewer", so do not use private data.
+
+`sheet_read_rows` has two optional parameters:
+
+- `limit`: how many rows to return, from 1 to 20. Default: 5.
+- `offset`: how many rows to skip, not counting the column names. Default: 0.
+  For example, `limit: 20, offset: 20` returns rows 21 to 40. After the last row, the result is an empty list.
 
 ## Security
 
