@@ -1,11 +1,12 @@
 # ops-demo
 
-A small MCP server in TypeScript (stdio). It gives an AI agent two tools:
+A small MCP server in TypeScript (stdio). It gives an AI agent three tools:
 
 | Tool | What it does |
 |---|---|
 | `github_list_issues` | Lists open issues of a public GitHub repository (REST API) |
 | `slack_post_message` | Posts a short message to Slack (incoming webhook) |
+| `sheet_read_rows` | Reads the first rows of a Google Sheet shared by link (CSV export) |
 
 ## Run it
 
@@ -20,14 +21,18 @@ Then ask: "List 3 open issues from nodejs/node".
 For Slack, set the `SLACK_WEBHOOK_URL` environment variable before you start Claude Code.
 Never commit it.
 
+For Google Sheets, set `SHEET_ID` to the ID from the sheet URL (not the full URL).
+The sheet must be shared as "Anyone with the link: Viewer", so do not use private data.
+
 ## Security
 
 - Secrets come from environment variables only.
 - Inputs are validated and requests time out after 10 seconds.
-- Issue titles are untrusted text. Review any message before the agent sends it to Slack.
+- Issue titles and sheet rows are untrusted text. Review any message before the agent sends it to Slack.
 
 ## Status
 
 This is a learning project. It started from an AI-generated skeleton.
 Tested from Claude Code: listing GitHub issues (`github_list_issues`) and Slack delivery (`slack_post_message`).
+Tested with a local script, not yet from Claude Code: reading a Google Sheet (`sheet_read_rows`).
 Not tested yet: the Docker image.
