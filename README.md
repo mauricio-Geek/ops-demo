@@ -1,12 +1,13 @@
 # ops-demo
 
-A small MCP server in TypeScript (stdio). It gives an AI agent three tools:
+A small MCP server in TypeScript (stdio). It gives an AI agent four tools:
 
 | Tool | What it does |
 |---|---|
 | `github_list_issues` | Lists open issues of a public GitHub repository (REST API) |
 | `slack_post_message` | Posts a short message to Slack (incoming webhook) |
 | `sheet_read_rows` | Reads rows of a Google Sheet shared by link (CSV export) |
+| `sheet_count_by` | Counts the rows of the same sheet for each value of one column |
 
 ## Run it
 
@@ -30,6 +31,11 @@ The sheet must be shared as "Anyone with the link: Viewer", so do not use privat
 - `offset`: how many rows to skip, not counting the column names. Default: 0.
   For example, `limit: 20, offset: 20` returns rows 21 to 40. After the last row, the result is an empty list.
 
+`sheet_count_by` has one required parameter:
+
+- `column`: the exact column name, for example `Status`. Upper and lower case matter.
+  The code counts all rows of the sheet. It returns the 50 most frequent values and says how many values are not shown.
+
 ## Security
 
 - Secrets come from environment variables only.
@@ -40,4 +46,5 @@ The sheet must be shared as "Anyone with the link: Viewer", so do not use privat
 
 This is a learning project. It started from an AI-generated skeleton.
 Tested from Claude Code: listing GitHub issues (`github_list_issues`), Slack delivery (`slack_post_message`) and reading a Google Sheet (`sheet_read_rows`).
+Tested with a local script, not yet from Claude Code: counting rows by column (`sheet_count_by`).
 Not tested yet: the Docker image.
