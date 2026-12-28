@@ -1,6 +1,6 @@
 # ops-demo
 
-A small MCP server in TypeScript (stdio). It gives an AI agent five tools:
+A small MCP server in TypeScript (stdio). It gives an AI agent six tools:
 
 | Tool | What it does |
 |---|---|
@@ -9,6 +9,7 @@ A small MCP server in TypeScript (stdio). It gives an AI agent five tools:
 | `sheet_read_rows` | Reads rows of a Google Sheet shared by link (CSV export) |
 | `sheet_count_by` | Counts the rows of the same sheet for each value of one column |
 | `sheet_audit` | Finds repeated, possibly untranslated and copied product names in the same sheet |
+| `sheet_search` | Finds product names in the same sheet, even with spelling mistakes |
 
 ## Run it
 
@@ -48,6 +49,17 @@ It checks all rows and never changes the sheet. For each problem it returns the 
 - Possibly untranslated names: the English name is empty or the same as the Spanish name. Brand names can be correct.
 - Spanish names that contain `(copia)`.
 
+`sheet_search` looks for a Spanish product name in all rows and never changes the sheet. Parameters:
+
+- `query`: the Spanish name, or some words of it.
+- `spanish_column` and `english_column`: the exact column names.
+- `limit`: how many results to return, from 1 to 20. Default: 5.
+
+It ignores accents, upper/lower case and extra spaces. It accepts 1 spelling mistake in words of 4 to 7 letters, and 2 in longer words.
+Numbers and shorter words must be exact. It does not know synonyms.
+
+The code only finds the rows. The AI agent suggests the real English term, so a person should check it.
+
 ## Security
 
 - Secrets come from environment variables only.
@@ -57,5 +69,5 @@ It checks all rows and never changes the sheet. For each problem it returns the 
 ## Status
 
 This is a learning project. It started from an AI-generated skeleton.
-Tested from Claude Code: listing GitHub issues (`github_list_issues`), Slack delivery (`slack_post_message`), reading a Google Sheet (`sheet_read_rows`), counting rows by column (`sheet_count_by`) and auditing the sheet (`sheet_audit`).
+Tested from Claude Code: listing GitHub issues (`github_list_issues`), Slack delivery (`slack_post_message`), reading a Google Sheet (`sheet_read_rows`), counting rows by column (`sheet_count_by`), auditing the sheet (`sheet_audit`) and searching it (`sheet_search`).
 Not tested yet: the Docker image.
