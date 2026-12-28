@@ -1,6 +1,6 @@
 # ops-demo
 
-A small MCP server in TypeScript (stdio). It gives an AI agent six tools:
+A small MCP server in TypeScript (stdio). It gives an AI agent seven tools:
 
 | Tool | What it does |
 |---|---|
@@ -10,6 +10,7 @@ A small MCP server in TypeScript (stdio). It gives an AI agent six tools:
 | `sheet_count_by` | Counts the rows of the same sheet for each value of one column |
 | `sheet_audit` | Finds repeated, possibly untranslated and copied product names in the same sheet |
 | `sheet_search` | Finds product names in the same sheet, even with spelling mistakes |
+| `country_info` | Gets the name, capital, currencies and languages of a country (GraphQL API) |
 
 ## Run it
 
@@ -60,6 +61,14 @@ Numbers and shorter words must be exact. It does not know synonyms.
 
 The code only finds the rows. The AI agent suggests the real English term, so a person should check it.
 
+`country_info` uses the public API `countries.trevorblades.com`. It needs no key. It has one required parameter:
+
+- `code`: the two-letter country code, for example `EC`. Lower case also works.
+
+The code must have exactly 2 letters; anything else is an error. If the code does not exist, the result is `null`.
+Each call returns one country. For more countries, the agent calls the tool once for each code.
+Currencies are codes, for example `USD`. The API does not say which languages are official, and its list can be incomplete.
+
 ## Security
 
 - Secrets come from environment variables only.
@@ -69,5 +78,5 @@ The code only finds the rows. The AI agent suggests the real English term, so a 
 ## Status
 
 This is a learning project. It started from an AI-generated skeleton.
-Tested from Claude Code: listing GitHub issues (`github_list_issues`), Slack delivery (`slack_post_message`), reading a Google Sheet (`sheet_read_rows`), counting rows by column (`sheet_count_by`), auditing the sheet (`sheet_audit`) and searching it (`sheet_search`).
+Tested from Claude Code: listing GitHub issues (`github_list_issues`), Slack delivery (`slack_post_message`), reading a Google Sheet (`sheet_read_rows`), counting rows by column (`sheet_count_by`), auditing the sheet (`sheet_audit`), searching it (`sheet_search`) and getting country data (`country_info`).
 Not tested yet: the Docker image.

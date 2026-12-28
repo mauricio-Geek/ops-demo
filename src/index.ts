@@ -116,6 +116,23 @@ async function loadSheet(): Promise<Sheet | { error: string }> {
   }
 }
 
+// The code goes in a GraphQL variable, never inside the query text.
+const COUNTRY_QUERY = `query ($code: ID!) {
+  country(code: $code) { name capital currencies languages { name } }
+}`;
+
+type CountryAnswer = {
+  data?: {
+    country: {
+      name: string;
+      capital: string | null;
+      currencies: string[];
+      languages: { name: string }[];
+    } | null;
+  };
+  errors?: unknown[];
+};
+
 function createServer() {
   const server = new McpServer({ name: "ops-demo", version: "1.0.0" });
 
@@ -387,6 +404,50 @@ function createServer() {
         .sort((a, b) => a.typos - b.typos || b.similarity - a.similarity || a.row - b.row);
       const result = { query, totalMatches: matches.length, matches: matches.slice(0, limit) };
       return { content: [{ type: "text" as const, text: JSON.stringify(result) }] };
+    },
+  );
+
+  server.registerTool(
+    "country_info",
+    {
+      description:
+        "Get the name, capital, currencies and languages of a country from its two-letter ISO code, e.g. EC. Returns null if the code does not exist. " +
+        "To share the result in Slack, use slack_post_message.",
+      inputSchema: z.object({
+        code: z.string().trim().regex(/^[A-Za-z]{2}$/, "Use exactly 2 letters, e.g. EC").describe("Two-letter country code, upper or lower case"),
+      }),
+    },
+    async ({ code }) => {
+      const fail = (text: string) => ({
+        content: [{ type: "text" as const, text }],
+        isError: true,
+      });
+      try {
+        const res = await fetch("https://countries.trevorblades.com/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          // The API only knows codes in capital letters.
+          body: JSON.stringify({ query: COUNTRY_QUERY, variables: { code: code.toUpperCase() } }),
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!res.ok) return fail(`The countries API returned HTTP ${res.status}. Try again later.`);
+        const { data, errors } = (await res.json()) as CountryAnswer;
+        // GraphQL can report an error with HTTP status 200.
+        if (errors || !data) {
+          console.error("Countries API error:", errors);
+          return fail("The countries API could not answer the query. Try again later.");
+        }
+        const country = data.country && {
+          name: data.country.name,
+          capital: data.country.capital,
+          currencies: data.country.currencies.filter((currency) => currency !== ""),
+          languages: data.country.languages.map((language) => language.name),
+        };
+        return { content: [{ type: "text" as const, text: JSON.stringify(country) }] };
+      } catch (error) {
+        console.error(error);
+        return fail("Could not reach the countries API (network error or timeout). Try again.");
+      }
     },
   );
 
