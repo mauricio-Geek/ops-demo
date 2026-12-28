@@ -1,6 +1,6 @@
 # ops-demo
 
-A small MCP server in TypeScript (stdio). It gives an AI agent seven tools:
+A small MCP server in TypeScript (stdio). It gives an AI agent eight tools:
 
 | Tool | What it does |
 |---|---|
@@ -11,6 +11,7 @@ A small MCP server in TypeScript (stdio). It gives an AI agent seven tools:
 | `sheet_audit` | Finds repeated, possibly untranslated and copied product names in the same sheet |
 | `sheet_search` | Finds product names in the same sheet, even with spelling mistakes |
 | `country_info` | Gets the name, capital, currencies and languages of a country (GraphQL API) |
+| `city_weather` | Gets the temperature, today's rain and a recommendation to go out for a city |
 
 ## Run it
 
@@ -69,6 +70,24 @@ The code must have exactly 2 letters; anything else is an error. If the code doe
 Each call returns one country. For more countries, the agent calls the tool once for each code.
 Currencies are codes, for example `USD`. The API does not say which languages are official, and its list can be incomplete.
 
+`city_weather` uses two public Open-Meteo APIs: one finds the city, the other gives the weather. They need no key. Parameters:
+
+- `city`: the city name only, for example `Quito`.
+- `country` (optional): the two-letter country code. Use it when many cities have the same name, for example `San José` and `CR`.
+
+It returns the current temperature, today's highest chance of rain, today's total rain in millimeters, a recommendation and the rule.
+The code decides the recommendation, not the AI agent:
+
+| Chance of rain today | Rain today | Recommendation |
+|---|---|---|
+| Less than 60 % | Any | Sí salir |
+| Any | Less than 1 mm | Sí salir |
+| 60 % or more | 1 to 5 mm | Salir con precaución |
+| 60 % or more | More than 5 mm | NO salir |
+
+If the city does not exist, the result is `null`. If the API does not give one of the two values, only the recommendation is `null`. Snow also counts as rain.
+This is a simple rule for learning, not a safety warning.
+
 ## Security
 
 - Secrets come from environment variables only.
@@ -78,5 +97,5 @@ Currencies are codes, for example `USD`. The API does not say which languages ar
 ## Status
 
 This is a learning project. It started from an AI-generated skeleton.
-Tested from Claude Code: listing GitHub issues (`github_list_issues`), Slack delivery (`slack_post_message`), reading a Google Sheet (`sheet_read_rows`), counting rows by column (`sheet_count_by`), auditing the sheet (`sheet_audit`), searching it (`sheet_search`) and getting country data (`country_info`).
+Tested from Claude Code: listing GitHub issues (`github_list_issues`), Slack delivery (`slack_post_message`), reading a Google Sheet (`sheet_read_rows`), counting rows by column (`sheet_count_by`), auditing the sheet (`sheet_audit`), searching it (`sheet_search`), getting country data (`country_info`) and getting the weather (`city_weather`).
 Not tested yet: the Docker image.

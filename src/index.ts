@@ -133,6 +133,36 @@ type CountryAnswer = {
   errors?: unknown[];
 };
 
+type CityAnswer = {
+  results?: {
+    name: string;
+    admin1?: string;
+    country?: string;
+    latitude: number;
+    longitude: number;
+    feature_code?: string;
+  }[];
+};
+
+type ForecastAnswer = {
+  current: { time: string; temperature_2m: number | null };
+  daily: {
+    time: string[];
+    precipitation_probability_max: (number | null)[];
+    precipitation_sum: (number | null)[];
+  };
+};
+
+const RAIN_RULE =
+  "<60 % o <1 mm: Sí salir; >=60 % y 1 a 5 mm: Salir con precaución; >=60 % y >5 mm: NO salir";
+
+// Keep this function and RAIN_RULE the same. Returns null if a value is missing.
+function rainAdvice(probability: number | null, mm: number | null): string | null {
+  if (probability === null || mm === null) return null;
+  if (probability < 60 || mm < 1) return "Sí salir";
+  return mm <= 5 ? "Salir con precaución" : "NO salir";
+}
+
 function createServer() {
   const server = new McpServer({ name: "ops-demo", version: "1.0.0" });
 
@@ -447,6 +477,67 @@ function createServer() {
       } catch (error) {
         console.error(error);
         return fail("Could not reach the countries API (network error or timeout). Try again.");
+      }
+    },
+  );
+
+  server.registerTool(
+    "city_weather",
+    {
+      description:
+        "Get the current temperature, today's chance of rain and millimeters, and a recommendation to go out, for a city. The recommendation comes from a fixed rule: show the two values and the rule, and do not change it. Returns null if the city does not exist: say so, and do not invent data. Many cities share a name: check the region and country in the result, and use the country parameter if it is the wrong city. " +
+        "To share the result in Slack, use slack_post_message.",
+      inputSchema: z.object({
+        city: z.string().trim().min(2).max(100).describe("City name only, e.g. Quito"),
+        country: z.string().trim().regex(/^[A-Za-z]{2}$/, "Use exactly 2 letters, e.g. EC").optional().describe("Two-letter country code, to choose between cities with the same name"),
+      }),
+    },
+    async ({ city, country }) => {
+      const fail = (text: string) => ({
+        content: [{ type: "text" as const, text }],
+        isError: true,
+      });
+      try {
+        const signal = AbortSignal.timeout(10_000); // for both requests together
+        // Step 1: find the city. URLSearchParams escapes spaces, accents and symbols.
+        const search = new URLSearchParams({ name: city, count: "10", language: "es", format: "json" });
+        if (country) search.set("countryCode", country.toUpperCase());
+        const cityRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${search}`, { signal });
+        if (!cityRes.ok) return fail(`The city search returned HTTP ${cityRes.status}. Try again later.`);
+        const { results = [] } = (await cityRes.json()) as CityAnswer;
+        // PPL codes are cities and towns; the API also returns mountains, airports, etc.
+        const place = results.find((r) => r.feature_code?.startsWith("PPL"));
+        if (!place) return { content: [{ type: "text" as const, text: "null" }] }; // the city does not exist
+
+        // Step 2: get the weather there. timezone=auto makes "today" the local day of the city.
+        const query = new URLSearchParams({
+          latitude: String(place.latitude),
+          longitude: String(place.longitude),
+          current: "temperature_2m",
+          daily: "precipitation_probability_max,precipitation_sum",
+          forecast_days: "1",
+          timezone: "auto",
+        });
+        const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`, { signal });
+        if (!weatherRes.ok) return fail(`The weather API returned HTTP ${weatherRes.status}. Try again later.`);
+        const { current, daily } = (await weatherRes.json()) as ForecastAnswer;
+        const probability = daily.precipitation_probability_max[0] ?? null;
+        const mm = daily.precipitation_sum[0] ?? null;
+        const result = {
+          city: place.name,
+          region: place.admin1 ?? null,
+          country: place.country ?? null,
+          localTime: current.time,
+          temperatureC: current.temperature_2m,
+          rainProbabilityTodayPercent: probability,
+          rainTodayMm: mm,
+          recommendation: rainAdvice(probability, mm),
+          rule: RAIN_RULE,
+        };
+        return { content: [{ type: "text" as const, text: JSON.stringify(result) }] };
+      } catch (error) {
+        console.error(error);
+        return fail("Could not get the weather (network error, timeout or unexpected answer). Try again.");
       }
     },
   );
