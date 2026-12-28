@@ -86,7 +86,10 @@ The code decides the recommendation, not the AI agent:
 | 60 % or more | More than 5 mm | NO salir |
 
 If the city does not exist, the result is `null`. If the API does not give one of the two values, only the recommendation is `null`. Snow also counts as rain.
-This is a simple rule for learning, not a safety warning.
+
+**Limitation:** the rule uses the rain of the whole day (from 00:00 to 24:00, local time), not the rain from now on.
+If it rained a lot in the morning and the afternoon is dry, the tool can still say `NO salir`.
+It also does not say at what time it will rain. This is a simple rule for learning, not a safety warning.
 
 ## Security
 
